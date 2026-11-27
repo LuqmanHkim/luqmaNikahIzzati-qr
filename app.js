@@ -4,10 +4,10 @@
    Kosong = mod demo; gambar dan ucapan disimpan dalam pelayar ini sahaja. */
 const CONFIG = Object.freeze({
   groomShort: 'Luqman Hakim', brideShort: 'Nurul Izzati',
-  eyebrow: 'MAJLIS WALIMATULURUS', dateShort: '14 NOVEMBER 2026',
-  stamp: "14 11 '26",            // Cop tarikh oren pada gambar, gaya kamera filem
+  eyebrow: 'MAJLIS WALIMATULURUS', dateShort: '28 NOVEMBER 2026',
+  stamp: "28 11 '26",            // Cop tarikh merah mawar pada gambar, gaya kamera filem
   frameNames: 'Luqman & Izzati', // Nama pada templat gambar
-  frameLine: 'WALIMATULURUS · 14.11.2026',
+  frameLine: 'WALIMATULURUS · 28.11.2026',
   cover: 'cover.jpg',            // Gambar pengantin; jika tiada, monogram dipaparkan
   timezone: 'Asia/Kuala_Lumpur',
   shareUrl: 'https://luqmanhkim.github.io/luqmaNikahIzzati-qr/', // URL GitHub Pages untuk QR paparan slaid
@@ -63,14 +63,24 @@ requestAnimationFrame(() => document.body.classList.add('is-ready'));
 
 /* ---------- Animasi hiasan (dimatikan jika pengguna minta kurang gerakan) ---------- */
 if (!reducedMotion) {
-  // Bokeh: titik cahaya kabur yang naik perlahan di atas cover, macam lampu dewan.
+  // Telefon lemah dapat hiasan lebih sedikit supaya kekal lancar.
+  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2;
+  // Bokeh: titik cahaya emas yang naik perlahan di atas cover.
   const cover = $('.cover');
-  for (let n = 0; n < 12; n++) {
+  for (let n = 0; n < (lowEnd ? 4 : 8); n++) {
     const dot = document.createElement('i'); dot.className = 'bokeh';
     const size = 8 + Math.random() * 34;
     dot.style.cssText = `--s:${size}px;--x:${Math.random() * 100}%;--o:${.25 + Math.random() * .5};--t:${9 + Math.random() * 10}s;--delay:${-Math.random() * 18}s;--sway:${(Math.random() - .5) * 60}px`;
     cover.append(dot);
   }
+  // Kelopak mawar gugur perlahan di skrin utama (transform/opacity sahaja).
+  const rain = document.createElement('div'); rain.className = 'petal-rain'; rain.setAttribute('aria-hidden', 'true');
+  for (let n = 0; n < (lowEnd ? 5 : 9); n++) {
+    const petal = document.createElement('i'), t = 11 + Math.random() * 9;
+    petal.style.cssText = `--x:${Math.random() * 100}%;--s:${9 + Math.random() * 8}px;--o:${.55 + Math.random() * .35};--t:${t}s;--delay:${-Math.random() * t}s;--sway:${(Math.random() - .5) * 120}px;--r:${(Math.random() > .5 ? 1 : -1) * (240 + Math.random() * 300)}deg`;
+    rain.append(petal);
+  }
+  $('#home').append(rain);
   // Jubin senget 3D mengikut kursor (peranti bertetikus sahaja).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     $$('.tile, .cta').forEach(el => {
@@ -407,7 +417,7 @@ $$('[data-action="camera"]').forEach(b => b.addEventListener('click', () => { cl
    meniru susun atur yang sama supaya tetamu nampak hasilnya sebelum menekan shutter. */
 const TEMPLATES = ['klasik', 'polaroid', 'filem', 'tiada'];
 let template = TEMPLATES.includes(storage.get('walimah-template')) ? storage.get('walimah-template') : 'klasik';
-const SERIF = 'Fraunces, Georgia, serif', MONO = '"Space Mono", "Courier New", monospace';
+const SERIF = '"Cormorant Garamond", Georgia, serif', CAPS = 'Marcellus, "Cormorant Garamond", Georgia, serif';
 function setTemplate(name, announce = false) {
   template = name; storage.set('walimah-template', name); cameraEl.dataset.template = name;
   $$('.tpl-switch button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.template === name)));
@@ -433,7 +443,7 @@ $$('[data-frame-names]').forEach(el => { el.textContent = CONFIG.frameNames; });
 $$('[data-frame-line]').forEach(el => { el.textContent = CONFIG.frameLine; });
 $$('.tpl-switch button').forEach(b => b.addEventListener('click', () => setTemplate(b.dataset.template, true)));
 setTemplate(template);
-const fontsReady = () => Promise.race([Promise.all([`italic 400 64px Fraunces`, `600 24px Fraunces`, `400 64px "Pinyon Script"`, `400 24px "Space Mono"`, `700 24px "Space Mono"`].map(f => document.fonts?.load(f))), new Promise(r => setTimeout(r, 800))]).catch(() => {});
+const fontsReady = () => Promise.race([Promise.all([`italic 500 64px "Cormorant Garamond"`, `600 24px "Cormorant Garamond"`, `400 64px "Pinyon Script"`, `400 24px Marcellus`].map(f => document.fonts?.load(f))), new Promise(r => setTimeout(r, 800))]).catch(() => {});
 
 // Tulis teks di tengah, kecilkan saiz jika melebihi lebar maksimum.
 function fitText(ctx, text, x, y, size, maxWidth, font) {
@@ -444,9 +454,9 @@ function fitText(ctx, text, x, y, size, maxWidth, font) {
 // Templat klasik meletakkan cop di dalam bingkai, jauh dari ukiran sudut.
 function drawStamp(ctx, w, h, inFrame) {
   const base = Math.min(w, h), size = Math.round(base * .045);
-  ctx.save(); ctx.font = `700 ${size}px ${MONO}`; ctx.textAlign = 'right';
+  ctx.save(); ctx.font = `400 ${size}px ${CAPS}`; ctx.textAlign = 'right';
   ctx.textBaseline = inFrame ? 'top' : 'bottom';
-  ctx.shadowColor = 'rgba(255,90,20,.85)'; ctx.shadowBlur = size * .45; ctx.fillStyle = '#ff9a3c';
+  ctx.shadowColor = 'rgba(251,247,240,.85)'; ctx.shadowBlur = size * .35; ctx.fillStyle = '#8E1B2A';
   if (inFrame) ctx.fillText(CONFIG.stamp, w - base * .22, base * .14);
   else ctx.fillText(CONFIG.stamp, w - size * 1.1, h - size * .9);
   ctx.restore();
@@ -454,7 +464,7 @@ function drawStamp(ctx, w, h, inFrame) {
 const SCRIPT = '"Pinyon Script", "Snell Roundhand", cursive';
 function goldGradient(ctx, x0, y0, x1, y1) {
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  [[0, '#f8e7b0'], [.3, '#c8963e'], [.5, '#fbe9b7'], [.72, '#b9842f'], [1, '#f3d58a']].forEach(([at, c]) => g.addColorStop(at, c));
+  [[0, '#E6CF9A'], [.3, '#B8924A'], [.5, '#F1E0B5'], [.72, '#9C7636'], [1, '#D9BC7E']].forEach(([at, c]) => g.addColorStop(at, c));
   return g;
 }
 // Ukiran bunga berlingkar di satu sudut; (0,0) ialah sudut dalam bingkai, melebar ke arah +x/+y.
@@ -470,6 +480,19 @@ function drawFlourish(ctx, s) {
   ctx.beginPath(); ctx.arc(s * .2, s * .2, s * .045, 0, Math.PI * 2); ctx.fill();
   [[s * .82, s * .12], [s * .12, s * .82]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, s * .025, 0, Math.PI * 2); ctx.fill(); });
 }
+// Mawar kecil berdaun, dilukis di tengah pembahagi atas bingkai klasik.
+function drawRose(ctx, x, y, r) {
+  ctx.save(); ctx.shadowBlur = 0;
+  [[-1, '#7C8B6A'], [1, '#4F5D45']].forEach(([dir, c]) => {
+    ctx.beginPath(); ctx.ellipse(x + dir * r * 1.35, y + r * .25, r * .95, r * .4, dir * -.35, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+  });
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#8E1B2A'; ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineWidth = r * .13; ctx.strokeStyle = '#5E0F1B';
+  ctx.beginPath(); ctx.arc(x, y, r * .66, Math.PI * .85, Math.PI * 2.15); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * .06, y - r * .04, r * .36, Math.PI * 1.2, Math.PI * 2.6); ctx.stroke();
+  ctx.strokeStyle = '#C4545F'; ctx.beginPath(); ctx.arc(x, y + r * .05, r * .82, Math.PI * .15, Math.PI * .75); ctx.stroke();
+  ctx.restore();
+}
 // Plak berlekuk (bucu melengkung ke dalam), gaya kad kahwin lama.
 function notchedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -483,7 +506,7 @@ function drawKlasik(ctx, w, h) {
   const base = Math.min(w, h), m = base * .03, gap = base * .016;
   ctx.save();
   const gold = goldGradient(ctx, 0, 0, w, h);
-  ctx.shadowColor = 'rgba(30,15,5,.45)'; ctx.shadowBlur = base * .01;
+  ctx.shadowColor = 'rgba(59,36,32,.35)'; ctx.shadowBlur = base * .01;
   // Bingkai berganda
   ctx.strokeStyle = gold; ctx.lineWidth = base * .007; ctx.strokeRect(m, m, w - m * 2, h - m * 2);
   ctx.lineWidth = base * .0028; ctx.strokeRect(m + gap, m + gap, w - (m + gap) * 2, h - (m + gap) * 2);
@@ -497,10 +520,10 @@ function drawKlasik(ctx, w, h) {
   const ty = m + gap + base * .045, half = base * .16, d = base * .016;
   ctx.lineWidth = base * .003;
   ctx.beginPath(); ctx.moveTo(w / 2 - half, ty); ctx.lineTo(w / 2 - d * 2.2, ty); ctx.moveTo(w / 2 + d * 2.2, ty); ctx.lineTo(w / 2 + half, ty); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(w / 2, ty - d); ctx.lineTo(w / 2 + d, ty); ctx.lineTo(w / 2, ty + d); ctx.lineTo(w / 2 - d, ty); ctx.closePath(); ctx.fill();
+  drawRose(ctx, w / 2, ty, d * 1.5); ctx.fillStyle = gold;
   [-1, 1].forEach(dir => { ctx.beginPath(); ctx.arc(w / 2 + dir * half, ty, base * .005, 0, Math.PI * 2); ctx.fill(); });
   // Plak nama
-  const nameFont = px => `400 ${px}px ${SCRIPT}`, lineFont = px => `600 ${px}px ${SERIF}`;
+  const nameFont = px => `400 ${px}px ${SCRIPT}`, lineFont = px => `400 ${px}px ${CAPS}`;
   const line = `✦  ${CONFIG.frameLine}  ✦`;
   let nameSize = base * .095; ctx.font = nameFont(nameSize);
   // Plak tidak boleh menyentuh ukiran sudut bawah, terutamanya pada gambar potret.
@@ -510,14 +533,14 @@ function drawKlasik(ctx, w, h) {
   ctx.font = lineFont(base * .022); const lineWidth = ctx.measureText(line).width;
   const pw = Math.min(pwMax, Math.max(nameWidth, lineWidth) + base * .16), ph = base * .2;
   const px = (w - pw) / 2, py = h - m - gap - base * .05 - ph, r = base * .028;
-  ctx.shadowBlur = base * .025; ctx.shadowColor = 'rgba(20,10,4,.4)';
-  notchedRect(ctx, px, py, pw, ph, r); ctx.fillStyle = 'rgba(253,248,238,.94)'; ctx.fill();
+  ctx.shadowBlur = base * .025; ctx.shadowColor = 'rgba(59,36,32,.3)';
+  notchedRect(ctx, px, py, pw, ph, r); ctx.fillStyle = 'rgba(251,247,240,.95)'; ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = gold; ctx.lineWidth = base * .004; ctx.stroke();
   const ins = base * .011; notchedRect(ctx, px + ins, py + ins, pw - ins * 2, ph - ins * 2, r * .75); ctx.lineWidth = base * .0018; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#3b2a1e'; ctx.font = nameFont(nameSize); ctx.fillText(CONFIG.frameNames, w / 2, py + ph * .58);
-  ctx.fillStyle = '#9a6b2f'; ctx.font = lineFont(base * .022); ctx.fillText(line, w / 2, py + ph * .82);
+  ctx.fillStyle = '#5E0F1B'; ctx.font = nameFont(nameSize); ctx.fillText(CONFIG.frameNames, w / 2, py + ph * .58);
+  ctx.fillStyle = '#7A5A26'; ctx.font = lineFont(base * .022); ctx.fillText(line, w / 2, py + ph * .82);
   ctx.restore();
 }
 /* Pratonton klasik dilukis dengan fungsi yang sama di atas viewfinder (resolusi dikecilkan). */
@@ -533,34 +556,34 @@ function drawPolaroid(photo, w, h) {
   const out = Object.assign(document.createElement('canvas'), { width: Math.round(w + m * 2), height: Math.round(h + m + bottom) });
   const ctx = out.getContext('2d');
   const paper = ctx.createLinearGradient(0, 0, out.width, out.height);
-  paper.addColorStop(0, '#fdf9f1'); paper.addColorStop(1, '#f1e8d8');
+  paper.addColorStop(0, '#FBF7F0'); paper.addColorStop(1, '#F3EBDD');
   ctx.fillStyle = paper; ctx.fillRect(0, 0, out.width, out.height);
   ctx.drawImage(photo, m, m);
-  ctx.strokeStyle = 'rgba(42,29,23,.12)'; ctx.lineWidth = 2; ctx.strokeRect(m, m, w, h);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#2a1d17';
-  fitText(ctx, CONFIG.frameNames, out.width / 2, h + m + bottom * .52, base * .09, w * .86, px => `italic 400 ${px}px ${SERIF}`);
-  ctx.fillStyle = '#c0703c';
-  fitText(ctx, CONFIG.frameLine, out.width / 2, h + m + bottom * .78, base * .028, w * .86, px => `400 ${px}px ${MONO}`);
+  ctx.strokeStyle = 'rgba(184,146,74,.55)'; ctx.lineWidth = Math.max(2, base * .003); ctx.strokeRect(m, m, w, h);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#5E0F1B';
+  fitText(ctx, CONFIG.frameNames, out.width / 2, h + m + bottom * .52, base * .09, w * .86, px => `400 ${px}px ${SCRIPT}`);
+  ctx.fillStyle = '#7A5A26';
+  fitText(ctx, CONFIG.frameLine, out.width / 2, h + m + bottom * .78, base * .028, w * .86, px => `400 ${px}px ${CAPS}`);
   return out;
 }
 function drawFilem(photo, w, h, frameNo) {
   const base = Math.min(w, h), band = base * .13;
   const out = Object.assign(document.createElement('canvas'), { width: w, height: Math.round(h + band * 2) });
   const ctx = out.getContext('2d');
-  ctx.fillStyle = '#0e0b09'; ctx.fillRect(0, 0, out.width, out.height);
+  ctx.fillStyle = '#5E0F1B'; ctx.fillRect(0, 0, out.width, out.height);
   ctx.drawImage(photo, 0, band);
   // Lubang sprocket di tepi luar kedua-dua jalur.
   const holeW = base * .034, holeH = band * .3, gap = holeW * 1.25, radius = holeW * .22;
-  ctx.fillStyle = 'rgba(243,230,208,.88)';
+  ctx.fillStyle = 'rgba(251,247,240,.9)';
   for (let x = gap / 2; x < w; x += holeW + gap) {
     [band * .1, out.height - band * .1 - holeH].forEach(y => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, holeW, holeH, radius) : ctx.rect(x, y, holeW, holeH); ctx.fill(); });
   }
-  ctx.fillStyle = '#ff9a3c'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#E9C3BE'; ctx.textBaseline = 'middle';
   const size = band * .2, yTop = band * .7, yBottom = out.height - band * .7;
-  ctx.font = `700 ${size}px ${MONO}`;
+  ctx.font = `400 ${size}px ${CAPS}`;
   ctx.textAlign = 'left'; ctx.fillText(CONFIG.frameNames.toUpperCase(), base * .04, yBottom);
   ctx.textAlign = 'right'; ctx.fillText(`▸ ${String(frameNo).padStart(2, '0')}/${CONFIG.filmLimit}`, w - base * .04, yBottom);
-  ctx.font = `400 ${size * .85}px ${MONO}`; ctx.fillStyle = 'rgba(255,154,60,.75)';
+  ctx.font = `400 ${size * .85}px ${CAPS}`; ctx.fillStyle = '#E6CF9A';
   ctx.textAlign = 'left'; ctx.fillText(CONFIG.frameLine, base * .04, yTop);
   ctx.textAlign = 'right'; ctx.fillText('KENANGAN 400', w - base * .04, yTop);
   return out;
@@ -575,10 +598,10 @@ async function developFrame() {
   ctx.drawImage(video, 0, 0, w, h);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   await fontsReady();
-  ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(255,170,95,.22)'; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(233,195,190,.2)'; ctx.fillRect(0, 0, w, h);
   ctx.globalCompositeOperation = 'multiply';
   const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.hypot(w, h) / 2);
-  vignette.addColorStop(0, 'rgba(255,255,255,0)'); vignette.addColorStop(1, 'rgba(40,20,10,.38)');
+  vignette.addColorStop(0, 'rgba(255,255,255,0)'); vignette.addColorStop(1, 'rgba(59,36,32,.3)');
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, w, h);
   ctx.globalCompositeOperation = 'source-over';
   if (stampOn) drawStamp(ctx, w, h, template === 'klasik');
@@ -812,7 +835,7 @@ function drawQR(text, canvas) { const bytes = new TextEncoder().encode(text); if
   const size = 37, matrix = Array.from({ length:size }, () => Array(size).fill(false)), reserved = Array.from({ length:size }, () => Array(size).fill(false)); const set = (x,y,dark) => { if (x >= 0 && y >= 0 && x < size && y < size) { matrix[y][x] = !!dark; reserved[y][x] = true; } }; const finder = (cx,cy) => { for (let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)); set(cx+dx,cy+dy,d!==2&&d!==4); } }; finder(3,3);finder(size-4,3);finder(3,size-4); for(let i=8;i<size-8;i++){set(i,6,i%2===0);set(6,i,i%2===0);} for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(30+dx,30+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
   const format = (mask) => { const value=(1<<3)|mask; let rem=value; for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>>9)*0x537); const f=((value<<10)|rem)^0x5412, bit=i=>(f>>>i)&1; for(let i=0;i<=5;i++)set(8,i,bit(i));set(8,7,bit(6));set(8,8,bit(7));set(7,8,bit(8));for(let i=9;i<15;i++)set(14-i,8,bit(i));for(let i=0;i<8;i++)set(size-1-i,8,bit(i));for(let i=8;i<15;i++)set(8,size-15+i,bit(i));set(8,size-8,true); };format(0);
   const all=[];[...data,...ecc].forEach(b=>{for(let i=7;i>=0;i--)all.push((b>>>i)&1);});let k=0,up=true;for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let v=0;v<size;v++){const y=up?size-1-v:v;for(let j=0;j<2;j++){const x=right-j;if(!reserved[y][x])matrix[y][x]=!!((all[k++]||0)^((x+y)%2===0?1:0));}}up=!up;}
-  const cell=5,pad=4;canvas.width=canvas.height=(size+pad*2)*cell;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#120f0d';matrix.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+pad)*cell,(y+pad)*cell,cell,cell);}));return true;
+  const cell=5,pad=4;canvas.width=canvas.height=(size+pad*2)*cell;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#3B2420';matrix.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+pad)*cell,(y+pad)*cell,cell,cell);}));return true;
 }
 function shareUrl() { const url = new URL(CONFIG.shareUrl || location.href); url.searchParams.delete('mod'); url.hash = ''; return url.href; }
 

@@ -52,7 +52,7 @@ API_BASE_URL: 'https://script.google.com/macros/s/XXXX/exec',
 
 **Templat gambar:** nama pada templat (Klasik / Polaroid / Filem) diambil daripada `frameNames: 'Luqman & Izzati'`, dan baris kecilnya daripada `frameLine`. Tetamu memilih templat dalam kamera.
 
-**Cop tarikh:** teks oren pada gambar (gaya kamera filem) ditetapkan melalui `stamp: "14 11 '26"`. Tetamu boleh mematikannya dengan butang "Cop tarikh" dalam kamera.
+**Cop tarikh:** teks merah mawar pada gambar (gaya kamera filem) ditetapkan melalui `stamp: "28 11 '26"`. Tetamu boleh mematikannya dengan butang "Cop tarikh" dalam kamera.
 
 ## 5. Host di GitHub Pages
 
