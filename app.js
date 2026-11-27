@@ -8,6 +8,8 @@ const CONFIG = Object.freeze({
   stamp: "28 11 '26",            // Cop tarikh merah mawar pada gambar, gaya kamera filem
   frameNames: 'Luqman & Izzati', // Nama pada templat gambar
   frameLine: 'WALIMATULURUS · 28.11.2026',
+  frameDate: '28 . 11 . 2026',     // Kepala templat Klasik
+  frameDay: 'Sabtu, 28 November 2026',
   cover: 'cover.jpg',            // Gambar pengantin; jika tiada, monogram dipaparkan
   timezone: 'Asia/Kuala_Lumpur',
   shareUrl: 'https://luqmanhkim.github.io/luqmaNikahIzzati-qr/', // URL GitHub Pages untuk QR paparan slaid
@@ -457,7 +459,7 @@ function drawStamp(ctx, w, h, inFrame) {
   ctx.save(); ctx.font = `400 ${size}px ${CAPS}`; ctx.textAlign = 'right';
   ctx.textBaseline = inFrame ? 'top' : 'bottom';
   ctx.shadowColor = 'rgba(251,247,240,.85)'; ctx.shadowBlur = size * .35; ctx.fillStyle = '#8E1B2A';
-  if (inFrame) ctx.fillText(CONFIG.stamp, w - base * .22, base * .14);
+  if (inFrame) ctx.fillText(CONFIG.stamp, w - base * .06, base * .1);
   else ctx.fillText(CONFIG.stamp, w - size * 1.1, h - size * .9);
   ctx.restore();
 }
@@ -467,80 +469,118 @@ function goldGradient(ctx, x0, y0, x1, y1) {
   [[0, '#E6CF9A'], [.3, '#B8924A'], [.5, '#F1E0B5'], [.72, '#9C7636'], [1, '#D9BC7E']].forEach(([at, c]) => g.addColorStop(at, c));
   return g;
 }
-// Ukiran bunga berlingkar di satu sudut; (0,0) ialah sudut dalam bingkai, melebar ke arah +x/+y.
-function drawFlourish(ctx, s) {
-  ctx.beginPath();
-  ctx.moveTo(s * .2, s * .2); ctx.bezierCurveTo(s * .58, s * .1, s * .66, s * .44, s * .42, s * .5); ctx.bezierCurveTo(s * .25, s * .54, s * .22, s * .33, s * .35, s * .31);
-  ctx.moveTo(s * .2, s * .2); ctx.bezierCurveTo(s * .1, s * .58, s * .44, s * .66, s * .5, s * .42); ctx.bezierCurveTo(s * .54, s * .25, s * .33, s * .22, s * .31, s * .35);
-  ctx.moveTo(s * .42, s * .07); ctx.bezierCurveTo(s * .7, s * .02, s * .86, s * .1, s * 1.05, s * .05);
-  ctx.moveTo(s * .07, s * .42); ctx.bezierCurveTo(s * .02, s * .7, s * .1, s * .86, s * .05, s * 1.05);
-  ctx.moveTo(s * .62, s * .05); ctx.quadraticCurveTo(s * .7, s * .2, s * .82, s * .12);
-  ctx.moveTo(s * .05, s * .62); ctx.quadraticCurveTo(s * .2, s * .7, s * .12, s * .82);
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(s * .2, s * .2, s * .045, 0, Math.PI * 2); ctx.fill();
-  [[s * .82, s * .12], [s * .12, s * .82]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, s * .025, 0, Math.PI * 2); ctx.fill(); });
+// Teks huruf besar berjarak (seperti kad jemputan). Dilukis satu-satu huruf supaya sama di semua pelayar.
+function spacedText(ctx, text, x, y, spacing, align = 'left') {
+  const chars = [...text], widths = chars.map(c => ctx.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let cx = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
+  const prev = ctx.textAlign; ctx.textAlign = 'left';
+  chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i] + spacing; });
+  ctx.textAlign = prev; return total;
 }
-// Mawar kecil berdaun, dilukis di tengah pembahagi atas bingkai klasik.
-function drawRose(ctx, x, y, r) {
-  ctx.save(); ctx.shadowBlur = 0;
-  [[-1, '#7C8B6A'], [1, '#4F5D45']].forEach(([dir, c]) => {
-    ctx.beginPath(); ctx.ellipse(x + dir * r * 1.35, y + r * .25, r * .95, r * .4, dir * -.35, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+// Mawar berlapis: kelopak dari luar ke dalam, tepi bergaris gelap & sorotan di hujung.
+function drawBloom(ctx, x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, .9);
+  const rings = [[8, 1, .62, 0, '#7E1626', '#B23A4A'], [7, .8, .58, .4, '#8E1B2A', '#BE4555'], [6, .6, .52, .1, '#951F31', '#C4545F'], [5, .43, .46, .55, '#8E1B2A', '#B23A4A'], [4, .27, .4, .25, '#741322', '#9C2A3A']];
+  rings.forEach(([n, len, wid, off, col, tip], ring) => {
+    for (let i = 0; i < n; i++) {
+      const j = Math.sin(i * 2.3 + ring * 1.7); // variasi kecil supaya kelopak tidak seragam
+      ctx.save(); ctx.rotate(off + i * Math.PI * 2 / n + j * .12);
+      const L = r * len * (1 + j * .07), W = r * wid * (1 - j * .05);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-W, -L * .3, -W * .85, -L, 0, -L); ctx.bezierCurveTo(W * .85, -L, W, -L * .3, 0, 0);
+      const g = ctx.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, '#4E0A16'); g.addColorStop(.55, col); g.addColorStop(1, tip);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = r * .022; ctx.strokeStyle = 'rgba(78,10,22,.55)'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-W * .5, -L * .82); ctx.quadraticCurveTo(0, -L * 1.01, W * .5, -L * .82);
+      ctx.lineWidth = r * .026; ctx.strokeStyle = 'rgba(228,140,148,.55)'; ctx.stroke();
+      ctx.restore();
+    }
   });
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#8E1B2A'; ctx.fill();
-  ctx.lineCap = 'round'; ctx.lineWidth = r * .13; ctx.strokeStyle = '#5E0F1B';
-  ctx.beginPath(); ctx.arc(x, y, r * .66, Math.PI * .85, Math.PI * 2.15); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + r * .06, y - r * .04, r * .36, Math.PI * 1.2, Math.PI * 2.6); ctx.stroke();
-  ctx.strokeStyle = '#C4545F'; ctx.beginPath(); ctx.arc(x, y + r * .05, r * .82, Math.PI * .15, Math.PI * .75); ctx.stroke();
+  ctx.beginPath();
+  for (let t = 0; t < Math.PI * 3; t += .2) { const rr = r * (.03 + t * .016); ctx[t ? 'lineTo' : 'moveTo'](Math.cos(t) * rr, Math.sin(t) * rr); }
+  ctx.lineWidth = r * .035; ctx.strokeStyle = '#4E0A16'; ctx.lineCap = 'round'; ctx.stroke();
   ctx.restore();
 }
-// Plak berlekuk (bucu melengkung ke dalam), gaya kad kahwin lama.
-function notchedRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w, y, r, Math.PI, Math.PI / 2, true);
-  ctx.lineTo(x + w, y + h - r); ctx.arc(x + w, y + h, r, -Math.PI / 2, Math.PI, true);
-  ctx.lineTo(x + r, y + h); ctx.arc(x, y + h, r, 0, -Math.PI / 2, true);
-  ctx.lineTo(x, y + r); ctx.arc(x, y, r, Math.PI / 2, 0, true);
-  ctx.closePath();
+function drawLeaf(ctx, x, y, len, angle, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * .5, -len * .34, len, 0); ctx.quadraticCurveTo(len * .5, len * .34, 0, 0);
+  ctx.fillStyle = col; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(len * .05, 0); ctx.lineTo(len * .9, 0);
+  for (let k = .25; k < .8; k += .18) { ctx.moveTo(len * k, 0); ctx.lineTo(len * (k + .12), -len * .13); ctx.moveTo(len * k, 0); ctx.lineTo(len * (k + .12), len * .13); }
+  ctx.lineWidth = len * .025; ctx.strokeStyle = 'rgba(46,56,38,.55)'; ctx.stroke();
+  ctx.restore();
 }
+function drawBud(ctx, x, y, r, angle) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.beginPath(); ctx.moveTo(0, r); ctx.bezierCurveTo(-r * .9, r * .4, -r * .6, -r * .9, 0, -r * 1.1); ctx.bezierCurveTo(r * .6, -r * .9, r * .9, r * .4, 0, r);
+  ctx.fillStyle = '#8E1B2A'; ctx.fill(); ctx.lineWidth = r * .08; ctx.strokeStyle = '#5E0F1B'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r * .15, -r * .9); ctx.quadraticCurveTo(r * .35, -r * .3, r * .1, r * .6); ctx.strokeStyle = 'rgba(214,112,122,.7)'; ctx.stroke();
+  ctx.fillStyle = '#4F5D45';
+  [-1, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(0, r * 1.05); ctx.quadraticCurveTo(d * r * .8, r * .6, d * r * .35, -r * .1); ctx.quadraticCurveTo(d * r * .3, r * .6, 0, r * 1.05); ctx.fill(); });
+  ctx.restore();
+}
+// Gugusan dua mawar + kuntum + daun, tumbuh dari bucu kanan bawah (gaya kad jemputan).
+function drawRoseCluster(ctx, x, bottom, s) {
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5E6E50'; ctx.lineWidth = s * .03;
+  const big = [x, bottom - s * 1.55], small = [x + s * .62, bottom - s * .92], bud = [x - s * .62, bottom - s * 1.35];
+  ctx.beginPath();
+  ctx.moveTo(x + s * .05, bottom); ctx.bezierCurveTo(x - s * .15, bottom - s * .6, x + s * .1, bottom - s, big[0], big[1]);
+  ctx.moveTo(x + s * .25, bottom); ctx.quadraticCurveTo(x + s * .35, bottom - s * .5, small[0], small[1]);
+  ctx.moveTo(x - s * .06, bottom - s * .7); ctx.quadraticCurveTo(x - s * .45, bottom - s * .9, bud[0], bud[1] + s * .12);
+  ctx.stroke();
+  const leaf = (lx, ly, a, c, l = .42) => drawLeaf(ctx, lx, ly, s * l, a, c);
+  leaf(x - s * .08, bottom - s * .35, -2.5, '#7C8B6A'); leaf(x - s * .02, bottom - s * .62, -.55, '#4F5D45', .38);
+  leaf(x - s * .32, bottom - s * .86, -2.2, '#7C8B6A', .32); leaf(x + s * .3, bottom - s * .3, -.4, '#4F5D45', .36);
+  leaf(x + s * .38, bottom - s * .58, -2.6, '#7C8B6A', .3); leaf(x + s * .02, bottom - s * 1.05, -.9, '#7C8B6A', .3);
+  ctx.shadowColor = 'rgba(59,36,32,.28)'; ctx.shadowBlur = s * .08; ctx.shadowOffsetY = s * .02;
+  drawBud(ctx, bud[0], bud[1], s * .13, -.5);
+  drawBloom(ctx, small[0], small[1], s * .36);
+  drawBloom(ctx, big[0], big[1], s * .5);
+  ctx.restore();
+}
+// Nama "A & B" dengan "&" emas Cormorant, rata kiri.
+function drawNames(ctx, x, y, size, maxWidth) {
+  const [a, b] = CONFIG.frameNames.split('&').map(t => t.trim());
+  const scriptFont = px => `400 ${px}px ${SCRIPT}`, ampFont = px => `italic 500 ${px * .62}px ${SERIF}`;
+  const measure = px => { ctx.font = scriptFont(px); const wa = ctx.measureText(a).width, wb = ctx.measureText(b || '').width; ctx.font = ampFont(px); return [wa, ctx.measureText(' & ').width, wb]; };
+  let px = size, m = measure(px);
+  while (m[0] + m[1] + m[2] > maxWidth && px > 8) { px *= .94; m = measure(px); }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#7A1526'; ctx.font = scriptFont(px); ctx.fillText(a, x, y);
+  if (b) { ctx.fillStyle = '#B8924A'; ctx.font = ampFont(px); ctx.fillText(' & ', x + m[0], y); ctx.fillStyle = '#7A1526'; ctx.font = scriptFont(px); ctx.fillText(b, x + m[0] + m[1], y); }
+}
+/* Klasik: kad jemputan botani di atas gambar — jalur kepala, garis emas nipis,
+   panel kertas krim di bawah dengan nama & tarikh, gugusan mawar di bucu kanan. */
 function drawKlasik(ctx, w, h) {
-  const base = Math.min(w, h), m = base * .03, gap = base * .016;
-  ctx.save();
+  const base = Math.min(w, h), m = base * .018, gap = base * .008, inner = m + gap;
+  const headH = base * .07, panelH = base * .2, fade = base * .05, py = h - panelH;
+  ctx.save(); ctx.textBaseline = 'alphabetic';
+  // Jalur kepala & panel bawah: kertas krim yang pudar lembut ke dalam foto (tiada garisan keras)
+  const paper = a => `rgba(251,247,240,${a})`;
+  let g = ctx.createLinearGradient(0, headH, 0, headH + fade);
+  g.addColorStop(0, paper(.94)); g.addColorStop(1, paper(0));
+  ctx.fillStyle = paper(.94); ctx.fillRect(0, 0, w, headH); ctx.fillStyle = g; ctx.fillRect(0, headH, w, fade);
+  g = ctx.createLinearGradient(0, py - fade * 1.6, 0, py);
+  g.addColorStop(0, paper(0)); g.addColorStop(1, paper(.95));
+  ctx.fillStyle = g; ctx.fillRect(0, py - fade * 1.6, w, fade * 1.6); ctx.fillStyle = paper(.95); ctx.fillRect(0, py, w, panelH);
+  // Kepala: WALIMATULURUS .......... 28 . 11 . 2026
+  const capSize = base * .022, headY = inner + (headH - inner) * .5 + capSize * .4;
+  ctx.font = `400 ${capSize}px ${CAPS}`; ctx.fillStyle = '#6E5149';
+  spacedText(ctx, CONFIG.eyebrow.replace(/^MAJLIS\s+/i, ''), inner + base * .035, headY, capSize * .32);
+  spacedText(ctx, CONFIG.frameDate, w - inner - base * .035, headY, capSize * .12, 'right');
+  // Bingkai emas nipis berganda
   const gold = goldGradient(ctx, 0, 0, w, h);
-  ctx.shadowColor = 'rgba(59,36,32,.35)'; ctx.shadowBlur = base * .01;
-  // Bingkai berganda
-  ctx.strokeStyle = gold; ctx.lineWidth = base * .007; ctx.strokeRect(m, m, w - m * 2, h - m * 2);
-  ctx.lineWidth = base * .0028; ctx.strokeRect(m + gap, m + gap, w - (m + gap) * 2, h - (m + gap) * 2);
-  // Ukiran empat sudut
-  const s = base * .2, inset = m + gap * 1.6;
-  ctx.lineWidth = base * .0042; ctx.lineCap = 'round'; ctx.fillStyle = gold;
-  [[inset, inset, 1, 1], [w - inset, inset, -1, 1], [inset, h - inset, 1, -1], [w - inset, h - inset, -1, -1]].forEach(([x, y, sx, sy]) => {
-    ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); drawFlourish(ctx, s); ctx.restore();
-  });
-  // Hiasan pembahagi di atas tengah
-  const ty = m + gap + base * .045, half = base * .16, d = base * .016;
-  ctx.lineWidth = base * .003;
-  ctx.beginPath(); ctx.moveTo(w / 2 - half, ty); ctx.lineTo(w / 2 - d * 2.2, ty); ctx.moveTo(w / 2 + d * 2.2, ty); ctx.lineTo(w / 2 + half, ty); ctx.stroke();
-  drawRose(ctx, w / 2, ty, d * 1.5); ctx.fillStyle = gold;
-  [-1, 1].forEach(dir => { ctx.beginPath(); ctx.arc(w / 2 + dir * half, ty, base * .005, 0, Math.PI * 2); ctx.fill(); });
-  // Plak nama
-  const nameFont = px => `400 ${px}px ${SCRIPT}`, lineFont = px => `400 ${px}px ${CAPS}`;
-  const line = `✦  ${CONFIG.frameLine}  ✦`;
-  let nameSize = base * .095; ctx.font = nameFont(nameSize);
-  // Plak tidak boleh menyentuh ukiran sudut bawah, terutamanya pada gambar potret.
-  const pwMax = w - (inset + s * .8) * 2, maxInner = pwMax - base * .12;
-  while (ctx.measureText(CONFIG.frameNames).width > maxInner && nameSize > 8) { nameSize *= .94; ctx.font = nameFont(nameSize); }
-  const nameWidth = ctx.measureText(CONFIG.frameNames).width;
-  ctx.font = lineFont(base * .022); const lineWidth = ctx.measureText(line).width;
-  const pw = Math.min(pwMax, Math.max(nameWidth, lineWidth) + base * .16), ph = base * .2;
-  const px = (w - pw) / 2, py = h - m - gap - base * .05 - ph, r = base * .028;
-  ctx.shadowBlur = base * .025; ctx.shadowColor = 'rgba(59,36,32,.3)';
-  notchedRect(ctx, px, py, pw, ph, r); ctx.fillStyle = 'rgba(251,247,240,.95)'; ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = gold; ctx.lineWidth = base * .004; ctx.stroke();
-  const ins = base * .011; notchedRect(ctx, px + ins, py + ins, pw - ins * 2, ph - ins * 2, r * .75); ctx.lineWidth = base * .0018; ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#5E0F1B'; ctx.font = nameFont(nameSize); ctx.fillText(CONFIG.frameNames, w / 2, py + ph * .58);
-  ctx.fillStyle = '#7A5A26'; ctx.font = lineFont(base * .022); ctx.fillText(line, w / 2, py + ph * .82);
+  ctx.strokeStyle = gold; ctx.lineWidth = base * .003; ctx.strokeRect(m, m, w - m * 2, h - m * 2);
+  ctx.lineWidth = base * .0012; ctx.strokeRect(inner, inner, w - inner * 2, h - inner * 2);
+  // Gugusan mawar di bucu kanan bawah
+  const clusterS = base * .15, clusterX = w - inner - clusterS * 1.02;
+  drawRoseCluster(ctx, clusterX, h - inner, clusterS);
+  // Panel: nama, garis emas halus, tarikh
+  const x0 = inner + base * .04, textMax = Math.max(base * .3, clusterX - clusterS * .8 - x0);
+  drawNames(ctx, x0, py + base * .085, base * .085, textMax);
+  ctx.fillStyle = 'rgba(184,146,74,.7)'; ctx.fillRect(x0, py + base * .112, textMax * .8, base * .0016);
+  ctx.fillStyle = '#3B2420'; fitText(ctx, CONFIG.frameDay, x0, py + base * .152, base * .03, textMax, px => `500 ${px}px ${SERIF}`);
   ctx.restore();
 }
 /* Pratonton klasik dilukis dengan fungsi yang sama di atas viewfinder (resolusi dikecilkan). */

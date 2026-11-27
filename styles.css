@@ -458,7 +458,7 @@ img { display: block; max-width: 100%; }
 .camera[data-template=klasik] .tpl-klasik, .camera[data-template=polaroid] .tpl-polaroid, .camera[data-template=filem] .tpl-filem { display: block; animation: fade .35s ease; }
 .vf-stamp { position: absolute; right: calc(var(--u) * .05cqw); bottom: calc(var(--u) * .04cqw); display: none; font: 400 calc(var(--u) * .045cqw)/1 var(--caps); color: #8E1B2A; text-shadow: 0 0 calc(var(--u) * .016cqw) #FBF7F0d9; }
 .camera.stamp-on .vf-stamp { display: block; }
-.camera[data-template=klasik] .vf-stamp { bottom: auto; top: calc(var(--u) * .14cqw); right: calc(var(--u) * .22cqw); z-index: 1; }
+.camera[data-template=klasik] .vf-stamp { bottom: auto; top: calc(var(--u) * .1cqw); right: calc(var(--u) * .06cqw); z-index: 1; }
 
 /* Klasik: dilukis oleh drawKlasik() pada canvas, sama seperti gambar akhir */
 .tpl-klasik { inset: 0; width: 100%; height: 100%; }
